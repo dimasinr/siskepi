@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Ketersediaan Guru - SISKEPI{% endblock %}
+{% block page_title %}Ketersediaan Guru{% endblock %}
+
+{% block content %}
+<div class="card p-4 sm:p-5">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <form method="get" class="flex flex-wrap items-center gap-2">
+      <select name="teacher" class="form-input w-auto">
+        <option value="">Semua Guru</option>
+        {% for t in teachers %}
+          <option value="{{ t.id }}" {% if selected_teacher == t.id|stringformat:"s" %}selected{% endif %}>{{ t.full_name }}</option>
+        {% endfor %}
+      </select>
+      <select name="status" class="form-input w-auto">
+        <option value="">Semua Status</option>
+        <option value="available" {% if selected_status == 'available' %}selected{% endif %}>Tersedia</option>
+        <option value="unavailable" {% if selected_status == 'unavailable' %}selected{% endif %}>Tidak Tersedia</option>
+      </select>
+      <button type="submit" class="btn-secondary">Filter</button>
+    </form>
+    <a href="{% url 'availability:create' %}" class="btn-primary">+ Tambah Ketersediaan</a>
+  </div>
+</div>
+
+<div class="card overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200 text-sm">
+      <thead class="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+        <tr>
+          <th class="px-5 py-3">Guru</th>
+          <th class="px-5 py-3">Tanggal / Hari</th>
+          <th class="px-5 py-3">Status</th>
+          <th class="px-5 py-3">Catatan</th>
+          <th class="px-5 py-3 text-right">Aksi</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for item in page_obj %}
+          <tr class="hover:bg-slate-50">
+            <td class="px-5 py-3 font-medium text-slate-900">{{ item.teacher.full_name }}</td>
+            <td class="px-5 py-3">{% if item.date %}{{ item.date|date:"d/m/Y" }}{% else %}Setiap {{ item.get_weekday_display }}{% endif %}</td>
+            <td class="px-5 py-3">
+              <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium {% if item.available_status == 'available' %}bg-emerald-100 text-emerald-700{% else %}bg-rose-100 text-rose-700{% endif %}">
+                {{ item.get_available_status_display }}
+              </span>
+            </td>
+            <td class="px-5 py-3 text-slate-600">{{ item.notes|default:"-" }}</td>
+            <td class="px-5 py-3 text-right whitespace-nowrap space-x-2">
+              <a href="{% url 'availability:edit' item.pk %}" class="text-xs font-medium text-indigo-600 hover:underline">Edit</a>
+              <form method="post" action="{% url 'availability:delete' item.pk %}" class="inline" onsubmit="return confirm('Hapus data ketersediaan ini?')">
+                {% csrf_token %}
+                <button type="submit" class="text-xs font-medium text-rose-600 hover:underline">Hapus</button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="px-5 py-8 text-center text-slate-500">Belum ada data ketersediaan khusus (default semua guru aktif dianggap tersedia).</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

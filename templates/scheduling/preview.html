@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block title %}Preview Draft Jadwal - SISKEPI{% endblock %}
+{% block page_title %}Preview & Edit Draft: {{ period.name }}{% endblock %}
+
+{% block content %}
+<div class="card p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+  <div>
+    <div class="flex items-center gap-2">
+      <h2 class="text-base font-semibold text-slate-900">{{ period.name }}</h2>
+      <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold {% if period.status == 'final' %}bg-emerald-100 text-emerald-700{% else %}bg-amber-100 text-amber-700{% endif %}">
+        {{ period.get_status_display }}
+      </span>
+    </div>
+    <p class="text-xs text-slate-500 mt-1">
+      Periode: {{ period.start_date|date:"d/m/Y" }} – {{ period.end_date|date:"d/m/Y" }} | Jam Piket: {{ settings_obj.duty_start_time|time:"H:i" }} – {{ settings_obj.duty_end_time|time:"H:i" }} WIB
+    </p>
+  </div>
+
+  {% if period.status == 'draft' %}
+    <div class="flex flex-wrap items-center gap-2">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="regenerate" />
+        <button type="submit" class="btn-secondary">Generate Ulang</button>
+      </form>
+      <form method="post" onsubmit="return confirm('Simpan jadwal ini sebagai Jadwal Final? Jadwal Final akan dicatat ke histori fairness.')">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="finalize" />
+        <button type="submit" class="btn-primary">Simpan Jadwal Final</button>
+      </form>
+    </div>
+  {% else %}
+    <div class="flex items-center gap-2">
+      <a href="{% url 'reports:export_pdf' period.pk %}" class="btn-secondary">Export PDF</a>
+      <a href="{% url 'reports:export_excel' period.pk %}" class="btn-primary">Export Excel</a>
+    </div>
+  {% endif %}
+</div>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+  <div class="card lg:col-span-2 overflow-hidden">
+    <div class="border-b border-slate-200 px-5 py-4">
+      <h3 class="text-sm font-semibold text-slate-900">Daftar Slot Piket</h3>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <thead class="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+          <tr>
+            <th class="px-4 py-3">Hari & Tanggal</th>
+            <th class="px-4 py-3">Guru Bertugas</th>
+            <th class="px-4 py-3">C4.5 / Status</th>
+            {% if period.status == 'draft' %}<th class="px-4 py-3">Ubah Manual</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for slot in slots %}
+            <tr>
+              <td class="px-4 py-3 whitespace-nowrap">
+                <div class="font-medium text-slate-900">{{ slot.get_weekday_display }}</div>
+                <div class="text-xs text-slate-500">{{ slot.duty_date|date:"d/m/Y" }}</div>
+              </td>
+              <td class="px-4 py-3">
+                {% if slot.assigned_teacher %}
+                  <div class="font-medium text-slate-900">{{ slot.assigned_teacher.full_name }}</div>
+                  <div class="text-xs text-slate-500">
+                    Piket 4 minggu sblm: {{ slot.fairness_count_snapshot }}x
+                    {% if slot.is_manual_override %} • <span class="text-indigo-600">Edit Manual</span>{% endif %}
+                  </div>
+                {% else %}
+                  <div class="font-medium text-rose-600">Slot Belum Terisi</div>
+                {% endif %}
+                {% if slot.unfilled_reason %}
+                  <div class="mt-1 text-xs {% if slot.slot_status == 'unfilled' %}text-rose-600{% else %}text-amber-700{% endif %}">
+                    {{ slot.unfilled_reason }}
+                  </div>
+                {% endif %}
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                {% if slot.classification_result %}
+                  <span class="inline-flex rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{{ slot.classification_result }}</span>
+                {% endif %}
+                <div class="mt-1">
+                  <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium {% if slot.slot_status == 'filled' %}bg-emerald-100 text-emerald-700{% elif slot.slot_status == 'warning_repeat' %}bg-amber-100 text-amber-700{% else %}bg-rose-100 text-rose-700{% endif %}">
+                    {{ slot.get_slot_status_display }}
+                  </span>
+                </div>
+              </td>
+              {% if period.status == 'draft' %}
+                <td class="px-4 py-3">
+                  <form method="post" class="flex items-center gap-1.5">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="update_slot" />
+                    <input type="hidden" name="slot_id" value="{{ slot.pk }}" />
+                    <select name="teacher_id" class="form-input text-xs py-1.5 min-w-[160px]">
+                      <option value="">-- Kosongkan --</option>
+                      {% for t in active_teachers %}
+                        <option value="{{ t.pk }}" {% if slot.assigned_teacher_id == t.pk %}selected{% endif %}>{{ t.full_name }}</option>
+                      {% endfor %}
+                    </select>
+                    <button type="submit" class="btn-secondary text-xs py-1.5 px-2.5">Simpan</button>
+                  </form>
+                </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card overflow-hidden">
+    <div class="border-b border-slate-200 px-5 py-4">
+      <h3 class="text-sm font-semibold text-slate-900">Ringkasan Pemerataan (Fairness)</h3>
+      <p class="text-xs text-slate-500">Beban {{ settings_obj.fairness_window_weeks }} minggu terakhir + draft ini</p>
+    </div>
+    <div class="max-h-96 overflow-y-auto divide-y divide-slate-100">
+      {% for row in fairness_rows %}
+        <div class="flex items-center justify-between px-4 py-2.5 text-xs">
+          <span class="truncate pr-2 font-medium text-slate-800">{{ row.teacher.full_name }}</span>
+          <span class="whitespace-nowrap text-slate-600">
+            {{ row.hist_count }} + <strong class="text-indigo-600">{{ row.week_count }}</strong> = <strong>{{ row.total_after }}x</strong>
+          </span>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

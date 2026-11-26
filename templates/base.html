@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}SISKEPI - Penjadwalan Piket Guru{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style type="text/tailwindcss">
+    @layer components {
+      .form-input {
+        @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200;
+      }
+      .btn-primary {
+        @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1 transition;
+      }
+      .btn-secondary {
+        @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 transition;
+      }
+      .btn-danger {
+        @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-700 transition;
+      }
+      .card {
+        @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+  <div class="min-h-screen flex">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 z-30 bg-slate-900/50 hidden lg:hidden" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 -translate-x-full bg-slate-900 text-slate-100 transition-transform duration-200 lg:translate-x-0 flex flex-col">
+      <div class="flex h-16 items-center justify-between border-b border-slate-800 px-5">
+        <a href="{% url 'accounts:dashboard' %}" class="flex items-center gap-2.5">
+          <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 font-bold text-white">SK</div>
+          <div>
+            <div class="text-sm font-bold tracking-wide text-white">SISKEPI</div>
+            <div class="text-[11px] text-slate-400">Piket Guru C4.5</div>
+          </div>
+        </a>
+        <button type="button" class="lg:hidden text-slate-400 hover:text-white" onclick="toggleSidebar()">✕</button>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1 text-sm">
+        {% with url_name=request.resolver_match.view_name %}
+        <a href="{% url 'accounts:dashboard' %}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 {% if url_name == 'accounts:dashboard' %}bg-indigo-600 text-white font-medium{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+          <span>Dashboard</span>
+        </a>
+
+        <div class="pt-3 pb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Data Master</div>
+        <a href="{% url 'teachers:list' %}" class="flex items-center gap-3 rounded-lg px-3 py-2 {% if 'teachers:' in url_name %}bg-indigo-600 text-white font-medium{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+          <span>Data Guru</span>
+        </a>
+        <a href="{% url 'teaching_schedules:list' %}" class="flex items-center gap-3 rounded-lg px-3 py-2 {% if 'teaching_schedules:' in url_name %}bg-indigo-600 text-white font-medium{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+          <span>Jadwal Mengajar</span>
+        </a>
+        <a href="{% url 'availability:list' %}" class="flex items-center gap-3 rounded-lg px-3 py-2 {% if 'availability:' in url_name %}bg-indigo-600 text-white font-medium{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+          <span>Ketersediaan Guru</span>
+        </a>
+
+        <div class="pt-3 pb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Penjadwalan</div>
+        <a href="{% url 'scheduling:generate' %}" class="flex items-center gap-3 rounded-lg px-3 py-2 {% if url_name == 'scheduling:generate' or url_name == 'scheduling:preview' %}bg-indigo-600 text-white font-medium{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+          <span>Generate Jadwal</span>
+        </a>
+        <a href="{% url 'scheduling:history' %}" class="flex items-center gap-3 rounded-lg px-3 py-2 {% if url_name == 'scheduling:history' or url_name == 'scheduling:detail' %}bg-indigo-600 text-white font-medium{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+          <span>Riwayat Jadwal</span>
+        </a>
+        <a href="{% url 'reports:index' %}" class="flex items-center gap-3 rounded-lg px-3 py-2 {% if 'reports:' in url_name %}bg-indigo-600 text-white font-medium{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+          <span>Laporan / Export</span>
+        </a>
+
+        <div class="pt-3 pb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Sistem</div>
+        <a href="{% url 'accounts:settings' %}" class="flex items-center gap-3 rounded-lg px-3 py-2 {% if url_name == 'accounts:settings' %}bg-indigo-600 text-white font-medium{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+          <span>Pengaturan</span>
+        </a>
+        {% endwith %}
+      </nav>
+
+      <div class="border-t border-slate-800 p-4">
+        <div class="mb-2 text-xs text-slate-400">Masuk sebagai <span class="font-semibold text-white">{{ request.user.username }}</span></div>
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="w-full rounded-lg bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-rose-600 hover:text-white transition">
+            Logout
+          </button>
+        </form>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col min-w-0 lg:ml-64">
+      <header class="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6">
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="toggleSidebar()" class="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="Menu">
+            ☰
+          </button>
+          <h1 class="text-base sm:text-lg font-semibold text-slate-800 truncate">{% block page_title %}Dashboard{% endblock %}</h1>
+        </div>
+        <div class="flex items-center gap-2">
+          <a href="{% url 'scheduling:generate' %}" class="btn-primary text-xs sm:text-sm">
+            + Generate Jadwal
+          </a>
+        </div>
+      </header>
+
+      <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+        {% if messages %}
+          <div class="space-y-2">
+            {% for message in messages %}
+              <div class="rounded-lg border px-4 py-3 text-sm {% if 'error' in message.tags %}border-rose-200 bg-rose-50 text-rose-800{% elif 'warning' in message.tags %}border-amber-200 bg-amber-50 text-amber-800{% elif 'success' in message.tags %}border-emerald-200 bg-emerald-50 text-emerald-800{% else %}border-sky-200 bg-sky-50 text-sky-800{% endif %}">
+                {{ message }}
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      sidebar.classList.toggle('-translate-x-full');
+      backdrop.classList.toggle('hidden');
+    }
+  </script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

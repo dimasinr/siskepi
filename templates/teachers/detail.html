@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Detail Guru - {{ teacher.full_name }}{% endblock %}
+{% block page_title %}Detail Guru: {{ teacher.full_name }}{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+  <div class="card p-5 space-y-3">
+    <div class="flex items-center justify-between">
+      <h2 class="text-base font-semibold text-slate-900">Profil Guru</h2>
+      <a href="{% url 'teachers:edit' teacher.pk %}" class="text-xs font-medium text-indigo-600 hover:underline">Edit</a>
+    </div>
+    <dl class="space-y-2 text-sm">
+      <div><dt class="text-xs text-slate-500">Kode Guru</dt><dd class="font-medium">{{ teacher.teacher_code|default:"-" }}</dd></div>
+      <div><dt class="text-xs text-slate-500">NIP / NUPTK</dt><dd class="font-medium">{{ teacher.nip|default:"-" }}</dd></div>
+      <div><dt class="text-xs text-slate-500">Mata Pelajaran</dt><dd class="font-medium">{{ teacher.subject_area|default:"-" }}</dd></div>
+      <div><dt class="text-xs text-slate-500">No. Telepon</dt><dd class="font-medium">{{ teacher.phone|default:"-" }}</dd></div>
+      <div>
+        <dt class="text-xs text-slate-500">Status</dt>
+        <dd>{% if teacher.status_active %}<span class="text-emerald-700 font-semibold">Aktif</span>{% else %}<span class="text-slate-500 font-semibold">Nonaktif</span>{% endif %}</dd>
+      </div>
+    </dl>
+  </div>
+
+  <div class="card p-5 lg:col-span-2 space-y-4">
+    <h2 class="text-base font-semibold text-slate-900">Riwayat Piket Final</h2>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <thead class="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+          <tr>
+            <th class="px-4 py-2">Tanggal</th>
+            <th class="px-4 py-2">Hari</th>
+            <th class="px-4 py-2">Sumber</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for rec in duty_history %}
+            <tr>
+              <td class="px-4 py-2">{{ rec.duty_date|date:"d/m/Y" }}</td>
+              <td class="px-4 py-2">{{ rec.get_weekday_display }}</td>
+              <td class="px-4 py-2 text-slate-500">{{ rec.get_source_display }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3" class="px-4 py-4 text-center text-slate-500">Belum ada riwayat piket final.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

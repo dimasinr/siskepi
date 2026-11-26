@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}Riwayat Jadwal - SISKEPI{% endblock %}
+{% block page_title %}Riwayat Jadwal Piket{% endblock %}
+
+{% block content %}
+<div class="card p-4 sm:p-5">
+  <form method="get" class="flex flex-wrap items-end gap-3">
+    <div>
+      <label class="mb-1 block text-xs text-slate-500">Status</label>
+      <select name="status" class="form-input w-auto">
+        <option value="">Semua Status</option>
+        <option value="final" {% if status_filter == 'final' %}selected{% endif %}>Final</option>
+        <option value="draft" {% if status_filter == 'draft' %}selected{% endif %}>Draft</option>
+      </select>
+    </div>
+    <div>
+      <label class="mb-1 block text-xs text-slate-500">Dari Tanggal</label>
+      <input type="date" name="date_from" value="{{ date_from }}" class="form-input w-auto" />
+    </div>
+    <div>
+      <label class="mb-1 block text-xs text-slate-500">Sampai Tanggal</label>
+      <input type="date" name="date_to" value="{{ date_to }}" class="form-input w-auto" />
+    </div>
+    <button type="submit" class="btn-secondary">Filter</button>
+  </form>
+</div>
+
+<div class="card overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200 text-sm">
+      <thead class="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+        <tr>
+          <th class="px-5 py-3">Nama Periode</th>
+          <th class="px-5 py-3">Rentang Tanggal</th>
+          <th class="px-5 py-3">Jumlah Slot</th>
+          <th class="px-5 py-3">Status</th>
+          <th class="px-5 py-3 text-right">Aksi</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for period in page_obj %}
+          <tr class="hover:bg-slate-50">
+            <td class="px-5 py-3 font-medium text-slate-900">{{ period.name }}</td>
+            <td class="px-5 py-3 whitespace-nowrap">{{ period.start_date|date:"d/m/Y" }} – {{ period.end_date|date:"d/m/Y" }}</td>
+            <td class="px-5 py-3">{{ period.slots.count }} hari</td>
+            <td class="px-5 py-3">
+              <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium {% if period.status == 'final' %}bg-emerald-100 text-emerald-700{% else %}bg-amber-100 text-amber-700{% endif %}">
+                {{ period.get_status_display }}
+              </span>
+            </td>
+            <td class="px-5 py-3 text-right whitespace-nowrap space-x-2">
+              {% if period.status == 'draft' %}
+                <a href="{% url 'scheduling:preview' period.pk %}" class="text-xs font-medium text-indigo-600 hover:underline">Tinjau / Edit</a>
+              {% else %}
+                <a href="{% url 'scheduling:detail' period.pk %}" class="text-xs font-medium text-indigo-600 hover:underline">Detail</a>
+                <a href="{% url 'reports:export_pdf' period.pk %}" class="text-xs font-medium text-slate-600 hover:underline">PDF</a>
+                <a href="{% url 'reports:export_excel' period.pk %}" class="text-xs font-medium text-emerald-700 hover:underline">Excel</a>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="px-5 py-8 text-center text-slate-500">Belum ada riwayat jadwal.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Model C4.5 - SISKEPI{% endblock %}
+{% block page_title %}Model Decision Tree C4.5 (Gain Ratio){% endblock %}
+
+{% block content %}
+<div class="card p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+  <div>
+    <h2 class="text-base font-semibold text-slate-900">Training & Evaluasi Model C4.5</h2>
+    <p class="text-sm text-slate-500">
+      Dataset: {{ validation.total_count }} baris (Layak: {{ validation.class_counts.Layak }}, Tidak Layak: {{ validation.class_counts|dictsort:0|last|last }}).
+      {% if not validation.is_valid %}
+        <span class="text-rose-600 font-medium">Dataset belum memenuhi syarat training.</span>
+      {% endif %}
+    </p>
+  </div>
+  <form method="post" action="{% url 'decision_tree:train' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn-primary" {% if not validation.is_valid %}disabled{% endif %}>
+      Jalankan Training C4.5
+    </button>
+  </form>
+</div>
+
+{% if latest_run %}
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="card p-4">
+      <div class="text-xs text-slate-500">Accuracy ({{ latest_run.version }})</div>
+      <div class="mt-1 text-2xl font-bold text-indigo-700">{% widthratio latest_run.accuracy 1 100 %}%</div>
+      <div class="text-xs text-slate-400">Raw: {{ latest_run.accuracy }}</div>
+    </div>
+    <div class="card p-4">
+      <div class="text-xs text-slate-500">Precision (Layak)</div>
+      <div class="mt-1 text-2xl font-bold text-slate-900">{% widthratio latest_run.precision 1 100 %}%</div>
+      <div class="text-xs text-slate-400">Raw: {{ latest_run.precision }}</div>
+    </div>
+    <div class="card p-4">
+      <div class="text-xs text-slate-500">Recall (Layak)</div>
+      <div class="mt-1 text-2xl font-bold text-slate-900">{% widthratio latest_run.recall 1 100 %}%</div>
+      <div class="text-xs text-slate-400">Raw: {{ latest_run.recall }}</div>
+    </div>
+    <div class="card p-4">
+      <div class="text-xs text-slate-500">F1-Score</div>
+      <div class="mt-1 text-2xl font-bold text-emerald-700">{% widthratio latest_run.f1_score 1 100 %}%</div>
+      <div class="text-xs text-slate-400">Raw: {{ latest_run.f1_score }}</div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div class="card p-5 space-y-3">
+      <h3 class="text-sm font-semibold text-slate-900">Confusion Matrix (Data Uji: {{ latest_run.test_size }} baris)</h3>
+      <p class="text-xs text-slate-500">Metode: {{ latest_run.evaluation_method }} | Dilatih: {{ latest_run.trained_at|date:"d/m/Y H:i" }}</p>
+      <table class="w-full border-collapse text-center text-sm">
+        <thead>
+          <tr class="bg-slate-50 text-xs text-slate-600">
+            <th class="border border-slate-200 p-2">Aktual \ Prediksi</th>
+            <th class="border border-slate-200 p-2">Layak</th>
+            <th class="border border-slate-200 p-2">Tidak Layak</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="border border-slate-200 bg-slate-50 p-2 font-medium">Layak</td>
+            <td class="border border-slate-200 bg-emerald-50 p-2 font-bold text-emerald-700">TP: {{ latest_run.confusion_matrix_json.tp }}</td>
+            <td class="border border-slate-200 bg-rose-50 p-2 text-rose-700">FN: {{ latest_run.confusion_matrix_json.fn }}</td>
+          </tr>
+          <tr>
+            <td class="border border-slate-200 bg-slate-50 p-2 font-medium">Tidak Layak</td>
+            <td class="border border-slate-200 bg-rose-50 p-2 text-rose-700">FP: {{ latest_run.confusion_matrix_json.fp }}</td>
+            <td class="border border-slate-200 bg-emerald-50 p-2 font-bold text-emerald-700">TN: {{ latest_run.confusion_matrix_json.tn }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="pt-2">
+        <h4 class="text-xs font-semibold uppercase text-slate-500 mb-2">Gain Ratio Fitur (Root)</h4>
+        <div class="space-y-1.5 text-xs">
+          {% for feat, val in latest_run.feature_importances_json.items %}
+            <div class="flex items-center justify-between rounded bg-slate-50 px-3 py-1.5">
+              <span class="font-medium text-slate-700">{{ feat }}</span>
+              <span class="font-mono text-indigo-700">{{ val }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card p-5 space-y-3">
+      <h3 class="text-sm font-semibold text-slate-900">Aturan Pohon Keputusan C4.5 (IF–THEN)</h3>
+      <div class="max-h-80 overflow-y-auto space-y-2 rounded-lg bg-slate-900 p-4 text-xs font-mono text-slate-100">
+        {% for rule in rules_list %}
+          <div class="border-b border-slate-800 pb-1.5">{{ rule }}</div>
+        {% empty %}
+          <div class="text-slate-400">Belum ada aturan pohon.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+{% else %}
+  <div class="card p-8 text-center text-sm text-slate-500">
+    Belum ada model C4.5 yang dilatih. Pastikan dataset valid lalu klik "Jalankan Training C4.5".
+  </div>
+{% endif %}
+{% endblock %}

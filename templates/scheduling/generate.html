@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block title %}Generate Jadwal - SISKEPI{% endblock %}
+{% block page_title %}Generate Jadwal Piket Mingguan{% endblock %}
+
+{% block content %}
+{% if not latest_model %}
+  <div class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800">
+    <strong>Model C4.5 belum siap!</strong> Silakan jalankan training model di halaman <a href="{% url 'decision_tree:index' %}" class="underline font-semibold">Model C4.5</a> terlebih dahulu sebelum melakukan Generate jadwal.
+  </div>
+{% else %}
+  <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 flex items-center justify-between">
+    <span>Model C4.5 aktif: <strong>{{ latest_model.version }}</strong> (Accuracy: {% widthratio latest_model.accuracy 1 100 %}%)</span>
+    <span class="text-xs">Jendela Fairness: {{ settings_obj.fairness_window_weeks }} minggu</span>
+  </div>
+{% endif %}
+
+<div class="card max-w-3xl p-6">
+  <form method="post" class="space-y-5">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{{ form.non_field_errors.0 }}</div>
+    {% endif %}
+
+    <div>
+      <label class="mb-1 block text-sm font-medium text-slate-700" for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+      {{ form.name }}
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700" for="{{ form.start_date.id_for_label }}">{{ form.start_date.label }}</label>
+        {{ form.start_date }}
+      </div>
+      <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700" for="{{ form.end_date.id_for_label }}">{{ form.end_date.label }}</label>
+        {{ form.end_date }}
+      </div>
+    </div>
+
+    <div>
+      <div class="mb-2 flex items-center justify-between">
+        <label class="block text-sm font-medium text-slate-700">Pilih Hari Sekolah pada Periode Ini</label>
+        <span class="text-xs text-slate-500">Default: {{ default_school_days_js|length }} hari sesuai Pengaturan</span>
+      </div>
+      <div id="school-days-container" class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </div>
+
+    <div>
+      <label class="flex items-center gap-2.5 text-sm text-slate-700">
+        {{ form.allow_repeat_fallback }}
+        <span>{{ form.allow_repeat_fallback.label }}</span>
+      </label>
+    </div>
+
+    <div class="pt-2">
+      <button type="submit" class="btn-primary" {% if not latest_model %}disabled{% endif %}>
+        Generate Draft Jadwal
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const DAY_NAMES = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+  // Python weekday integers from SchoolSettings.default_school_days (0=Senin … 5=Sabtu)
+  const DEFAULT_SCHOOL_DAYS = {{ default_school_days_js }};
+  // Map Python weekday to JS Date.getDay()  (Python 0=Senin → JS 1, … Python 6=Minggu → JS 0)
+  const pyToJs = py => (py + 1) % 7;
+  const jsToPy = js => (js + 6) % 7;
+  const jsDefaultSet = new Set(DEFAULT_SCHOOL_DAYS.map(pyToJs));
+
+  const startInput = document.getElementById('id_start_date');
+  const endInput = document.getElementById('id_end_date');
+  const container = document.getElementById('school-days-container');
+
+  function renderDays() {
+    container.innerHTML = '';
+    if (!startInput.value || !endInput.value) return;
+    const start = new Date(startInput.value + 'T00:00:00');
+    const end = new Date(endInput.value + 'T00:00:00');
+    if (end < start) return;
+
+    const diffDays = Math.round((end - start) / (1000 * 60 * 60 * 24));
+    if (diffDays > 14) {
+      container.innerHTML = '<div class="col-span-full text-xs text-rose-600">Rentang maksimal 14 hari.</div>';
+      return;
+    }
+
+    for (let i = 0; i <= diffDays; i++) {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      const iso = d.toISOString().slice(0, 10);
+      const jsDay = d.getDay();
+      const dayName = DAY_NAMES[jsToPy(jsDay)];
+      const isSchoolDay = jsDefaultSet.has(jsDay);
+      const dateLabel = d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+
+      const label = document.createElement('label');
+      label.className = 'flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm cursor-pointer hover:bg-indigo-50';
+      label.innerHTML = `
+        <input type="checkbox" name="school_days" value="${iso}" ${isSchoolDay ? 'checked' : ''} class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+        <span><strong>${dayName}</strong>, ${dateLabel}</span>
+      `;
+      container.appendChild(label);
+    }
+  }
+
+  startInput.addEventListener('change', renderDays);
+  endInput.addEventListener('change', renderDays);
+  renderDays();
+</script>
+{% endblock %}

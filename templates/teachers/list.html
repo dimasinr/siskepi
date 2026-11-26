@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %}Data Guru - SISKEPI{% endblock %}
+{% block page_title %}Data Guru (A–Z){% endblock %}
+
+{% block content %}
+<div class="card p-4 sm:p-5">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <form method="get" class="flex flex-1 flex-wrap items-center gap-2">
+      <input type="text" name="q" value="{{ query }}" placeholder="Cari nama, kode, atau mapel..." class="form-input max-w-xs" />
+      <select name="status" class="form-input w-auto">
+        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>Semua Status</option>
+        <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Aktif</option>
+        <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Nonaktif</option>
+      </select>
+      <button type="submit" class="btn-secondary">Cari</button>
+    </form>
+    <a href="{% url 'teachers:create' %}" class="btn-primary">+ Tambah Guru</a>
+  </div>
+</div>
+
+<div class="card overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200 text-sm">
+      <thead class="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+        <tr>
+          <th class="px-5 py-3">Kode</th>
+          <th class="px-5 py-3">Nama Guru (A–Z)</th>
+          <th class="px-5 py-3">Mata Pelajaran</th>
+          <th class="px-5 py-3">Status</th>
+          <th class="px-5 py-3 text-right">Aksi</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for teacher in page_obj %}
+          <tr class="hover:bg-slate-50">
+            <td class="px-5 py-3 text-slate-500">{{ teacher.teacher_code|default:"-" }}</td>
+            <td class="px-5 py-3 font-medium text-slate-900">
+              <a href="{% url 'teachers:detail' teacher.pk %}" class="hover:text-indigo-600">{{ teacher.full_name }}</a>
+            </td>
+            <td class="px-5 py-3 text-slate-600">{{ teacher.subject_area|default:"-" }}</td>
+            <td class="px-5 py-3">
+              {% if teacher.status_active %}
+                <span class="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-700">Aktif</span>
+              {% else %}
+                <span class="inline-flex rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-700">Nonaktif</span>
+              {% endif %}
+            </td>
+            <td class="px-5 py-3 text-right whitespace-nowrap space-x-2">
+              <a href="{% url 'teachers:detail' teacher.pk %}" class="text-xs font-medium text-slate-600 hover:text-indigo-600">Detail</a>
+              <a href="{% url 'teachers:edit' teacher.pk %}" class="text-xs font-medium text-indigo-600 hover:underline">Edit</a>
+              <form method="post" action="{% url 'teachers:toggle_active' teacher.pk %}" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="text-xs font-medium {% if teacher.status_active %}text-rose-600{% else %}text-emerald-600{% endif %} hover:underline">
+                  {% if teacher.status_active %}Nonaktifkan{% else %}Aktifkan{% endif %}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="px-5 py-8 text-center text-slate-500">Tidak ada data guru ditemukan.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page_obj.has_other_pages %}
+    <div class="flex items-center justify-between border-t border-slate-200 px-5 py-3 text-xs text-slate-600">
+      <span>Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }} ({{ total_count }} guru)</span>
+      <div class="space-x-2">
+        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&q={{ query }}&status={{ status_filter }}" class="btn-secondary text-xs">Sebelumnya</a>{% endif %}
+        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&q={{ query }}&status={{ status_filter }}" class="btn-secondary text-xs">Berikutnya</a>{% endif %}
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

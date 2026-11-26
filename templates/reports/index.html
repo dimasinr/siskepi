@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Laporan & Export - SISKEPI{% endblock %}
+{% block page_title %}Laporan & Export Jadwal Final{% endblock %}
+
+{% block content %}
+<div class="card overflow-hidden">
+  <div class="border-b border-slate-200 px-5 py-4">
+    <h2 class="text-base font-semibold text-slate-900">Daftar Jadwal Piket Final</h2>
+    <p class="text-xs text-slate-500">Pilih periode untuk mengunduh jadwal piket dalam format PDF siap cetak atau Excel (.xlsx).</p>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200 text-sm">
+      <thead class="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+        <tr>
+          <th class="px-5 py-3">Periode</th>
+          <th class="px-5 py-3">Tanggal</th>
+          <th class="px-5 py-3">Difinalisasi</th>
+          <th class="px-5 py-3 text-right">Export</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for period in final_periods %}
+          <tr class="hover:bg-slate-50">
+            <td class="px-5 py-3 font-medium text-slate-900">
+              <a href="{% url 'scheduling:detail' period.pk %}" class="hover:text-indigo-600">{{ period.name }}</a>
+            </td>
+            <td class="px-5 py-3 whitespace-nowrap">{{ period.start_date|date:"d/m/Y" }} – {{ period.end_date|date:"d/m/Y" }}</td>
+            <td class="px-5 py-3 text-slate-500">{{ period.finalized_at|date:"d/m/Y H:i"|default:"-" }}</td>
+            <td class="px-5 py-3 text-right whitespace-nowrap space-x-2">
+              <a href="{% url 'reports:export_pdf' period.pk %}" class="btn-secondary text-xs">Unduh PDF</a>
+              <a href="{% url 'reports:export_excel' period.pk %}" class="btn-primary text-xs">Unduh Excel</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="px-5 py-8 text-center text-slate-500">Belum ada jadwal Final yang siap diekspor.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}Dataset Historis - SISKEPI{% endblock %}
+{% block page_title %}Dataset Historis & Data Training C4.5{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-4">
+  <div class="card p-4">
+    <div class="text-xs text-slate-500">Total Baris</div>
+    <div class="mt-1 text-2xl font-bold">{{ validation.total_count }}</div>
+  </div>
+  <div class="card p-4">
+    <div class="text-xs text-slate-500">Kelas Layak</div>
+    <div class="mt-1 text-2xl font-bold text-emerald-700">{{ validation.class_counts.Layak }}</div>
+  </div>
+  <div class="card p-4">
+    <div class="text-xs text-slate-500">Kelas Tidak Layak</div>
+    <div class="mt-1 text-2xl font-bold text-rose-700">{{ validation.class_counts|dictsort:0|last|last }}</div>
+  </div>
+  <div class="card p-4">
+    <div class="text-xs text-slate-500">Status Validasi</div>
+    <div class="mt-1">
+      {% if validation.is_valid %}
+        <span class="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">Siap Training</span>
+      {% else %}
+        <span class="inline-flex rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-700">Belum Valid</span>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if validation.errors or validation.warnings %}
+  <div class="card p-4 space-y-1 text-sm">
+    {% for err in validation.errors %}<div class="text-rose-700">• {{ err }}</div>{% endfor %}
+    {% for warn in validation.warnings %}<div class="text-amber-700">• {{ warn }}</div>{% endfor %}
+  </div>
+{% endif %}
+
+<div class="card p-5 space-y-4">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <form method="post" action="{% url 'historical_data:import' %}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-3">
+      {% csrf_token %}
+      {{ import_form.file }}
+      <label class="flex items-center gap-1.5 text-xs text-slate-700">
+        {{ import_form.replace_existing }}
+        <span>Ganti dataset lama</span>
+      </label>
+      <button type="submit" class="btn-secondary">Import CSV / Excel</button>
+    </form>
+    <div class="flex items-center gap-2">
+      <a href="{% url 'historical_data:create' %}" class="btn-primary">+ Tambah Manual</a>
+      <a href="{% url 'decision_tree:index' %}" class="btn-secondary">Training C4.5 →</a>
+    </div>
+  </div>
+  <p class="text-xs text-slate-500">
+    Kolom file import: <code>weekday_name</code> (Hari), <code>availability_status</code> (Tersedia/Tidak Tersedia), <code>teaching_conflict</code> (Tidak Bentrok/Bentrok), <code>duty_count_4weeks</code> (angka), <code>teacher_active</code> (Aktif/Nonaktif), <code>target_label</code> (Layak/Tidak Layak).
+  </p>
+</div>
+
+<div class="card overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200 text-sm">
+      <thead class="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+        <tr>
+          <th class="px-4 py-3">Hari</th>
+          <th class="px-4 py-3">Ketersediaan</th>
+          <th class="px-4 py-3">Bentrok Mengajar</th>
+          <th class="px-4 py-3">Piket 4 Minggu</th>
+          <th class="px-4 py-3">Status Aktif</th>
+          <th class="px-4 py-3">Label</th>
+          <th class="px-4 py-3 text-right">Aksi</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for row in page_obj %}
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-2.5">{{ row.weekday_name }}</td>
+            <td class="px-4 py-2.5">{{ row.availability_status }}</td>
+            <td class="px-4 py-2.5">{{ row.teaching_conflict }}</td>
+            <td class="px-4 py-2.5">{{ row.duty_count_4weeks }}</td>
+            <td class="px-4 py-2.5">{{ row.teacher_active }}</td>
+            <td class="px-4 py-2.5">
+              <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium {% if row.target_label == 'Layak' %}bg-emerald-100 text-emerald-700{% else %}bg-rose-100 text-rose-700{% endif %}">
+                {{ row.target_label }}
+              </span>
+            </td>
+            <td class="px-4 py-2.5 text-right">
+              <form method="post" action="{% url 'historical_data:delete' row.pk %}" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="text-xs text-rose-600 hover:underline">Hapus</button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">Belum ada dataset historis.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

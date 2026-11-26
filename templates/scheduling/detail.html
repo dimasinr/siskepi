@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Detail Jadwal - {{ period.name }}{% endblock %}
+{% block page_title %}Detail Jadwal Piket: {{ period.name }}{% endblock %}
+
+{% block content %}
+<div class="card p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+  <div>
+    <div class="flex items-center gap-2">
+      <h2 class="text-base font-semibold text-slate-900">{{ settings_obj.school_name }}</h2>
+      <span class="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+        {{ period.get_status_display }}
+      </span>
+    </div>
+    <p class="text-xs text-slate-500 mt-1">
+      Periode: {{ period.start_date|date:"d/m/Y" }} – {{ period.end_date|date:"d/m/Y" }} |
+      Jam Piket: {{ settings_obj.duty_start_time|time:"H:i" }} – {{ settings_obj.duty_end_time|time:"H:i" }} WIB
+    </p>
+  </div>
+  <div class="flex items-center gap-2">
+    <a href="{% url 'reports:export_pdf' period.pk %}" class="btn-secondary">Export PDF</a>
+    <a href="{% url 'reports:export_excel' period.pk %}" class="btn-primary">Export Excel</a>
+  </div>
+</div>
+
+<div class="card overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200 text-sm">
+      <thead class="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+        <tr>
+          <th class="px-5 py-3">No</th>
+          <th class="px-5 py-3">Hari</th>
+          <th class="px-5 py-3">Tanggal</th>
+          <th class="px-5 py-3">Guru Bertugas</th>
+          <th class="px-5 py-3">Kode</th>
+          <th class="px-5 py-3">Status</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for slot in slots %}
+          <tr>
+            <td class="px-5 py-3 text-slate-500">{{ forloop.counter }}</td>
+            <td class="px-5 py-3 font-medium text-slate-900">{{ slot.get_weekday_display }}</td>
+            <td class="px-5 py-3">{{ slot.duty_date|date:"d/m/Y" }}</td>
+            <td class="px-5 py-3 font-medium text-slate-900">
+              {% if slot.assigned_teacher %}{{ slot.assigned_teacher.full_name }}{% else %}<span class="text-rose-600">Belum Terisi</span>{% endif %}
+            </td>
+            <td class="px-5 py-3 text-slate-500">{% if slot.assigned_teacher %}{{ slot.assigned_teacher.teacher_code|default:"-" }}{% else %}-{% endif %}</td>
+            <td class="px-5 py-3">
+              <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium {% if slot.slot_status == 'filled' %}bg-emerald-100 text-emerald-700{% elif slot.slot_status == 'warning_repeat' %}bg-amber-100 text-amber-700{% else %}bg-rose-100 text-rose-700{% endif %}">
+                {{ slot.get_slot_status_display }}
+              </span>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

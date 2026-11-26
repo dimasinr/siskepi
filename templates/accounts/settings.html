@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}Pengaturan - SISKEPI{% endblock %}
+{% block page_title %}Pengaturan Sekolah & Scheduler{% endblock %}
+
+{% block content %}
+<div class="card max-w-2xl p-6">
+  <form method="post" class="space-y-5">
+    {% csrf_token %}
+
+    {% for field in form %}
+      {% if field.name == 'default_school_days_field' %}
+        {# Render school-day checkboxes in a horizontal flex row #}
+        <div>
+          <label class="mb-2 block text-sm font-medium text-slate-700">{{ field.label }}</label>
+          <div class="flex flex-wrap gap-3">
+            {% for choice in field %}
+              <label class="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm cursor-pointer hover:bg-indigo-50">
+                {{ choice.tag }}
+                <span>{{ choice.choice_label }}</span>
+              </label>
+            {% endfor %}
+          </div>
+          {% if field.help_text %}<p class="mt-1 text-xs text-slate-500">{{ field.help_text }}</p>{% endif %}
+          {% if field.errors %}<p class="mt-1 text-xs text-rose-600">{{ field.errors.0 }}</p>{% endif %}
+        </div>
+      {% elif field.field.widget.input_type == 'checkbox' %}
+        <div>
+          <label class="flex items-center gap-2.5 text-sm font-medium text-slate-700">
+            {{ field }}
+            <span>{{ field.label }}</span>
+          </label>
+        </div>
+      {% else %}
+        <div>
+          <label class="mb-1 block text-sm font-medium text-slate-700" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<p class="mt-1 text-xs text-rose-600">{{ field.errors.0 }}</p>{% endif %}
+        </div>
+      {% endif %}
+    {% endfor %}
+
+    <div class="pt-2">
+      <button type="submit" class="btn-primary">Simpan Pengaturan</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
